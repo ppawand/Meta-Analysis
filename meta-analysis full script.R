@@ -12,12 +12,12 @@ library(patchwork)
 
 
 
-
 # Summarize a data by a provide categorical variable and calculate bootstrapped 
 # weighted mean and confidence interval for each category
 
-source("~/Desktop/Meta_analysis_final/bootstrap mean and CI.R")
-source("~/Desktop/Meta_analysis_final/var_importance.R")
+source("~/Desktop/Meta_analysis_final/Meta-analysis_Data_Git/bootstrap mean and CI.R")
+source("~/Desktop/Meta_analysis_final/Meta-analysis_Data_Git/var_importance.R")
+source("~/Desktop/Meta_analysis_final/Meta-analysis_Data_Git/meta_diagnostics.R")
 
 ##################
 # data
@@ -64,6 +64,8 @@ mbiomass$irrigation.status <- factor(mbiomass$irrigation.status,
   scale_x_discrete(labels = c("Ecosystem type", "Irrigation", "Warming Methods","Soil pH",
                               "Warming magnitude", "Climate region", "Warming duration")) +
   theme(panel.grid = element_blank()))
+
+
 
 # overall effects of warming
 
@@ -1812,12 +1814,28 @@ overall_effect_activity <- overall_effect_activity %>% mutate(mean_per = ((exp(m
         axis.title.y = element_blank())  + coord_flip())
 
 
+# meta diagonistics and funnel plots
+# Heterogeneity table, per response variable, both datasets
+het <- rbind(
+  transform(meta_diagnostics(mbiomass,  group_var = "variable"), dataset = "Abundance"),
+  transform(meta_diagnostics(mfunction, group_var = "variable"), dataset = "Activity")
+)
+
+het$egger_p[het$k < 10]         <- NA   # don't report underpowered Egger tests
+het$egger_intercept[het$k < 10] <- NA
+het
+
+# Funnel plots at the dataset level
+f_ab <- funnel_plot(mbiomass)  + ggtitle("Microbial Abundance")
+f_ac <- funnel_plot(mfunction) + ggtitle("Microbial Activity")
 
 
 # Figures
 
+(fig2 <- f_ab | f_ac) +
+  plot_annotation(tag_levels = "a")
 
-(fig2 <- pred_rank_mbiomass + pred_rank_activity +
+(fig3 <- pred_rank_mbiomass + pred_rank_activity +
     plot_annotation(tag_levels = "a") +
   plot_layout(guides = "collect") &
   theme(plot.margin = margin(5,5,5,5),
@@ -1825,7 +1843,7 @@ overall_effect_activity <- overall_effect_activity %>% mutate(mean_per = ((exp(m
         axis.title = element_text(size = 14),
         plot.tag.position = c(0.03, 0.96)))
 
-(fig3 <- overall_biomass_plot + overall_activity_plot + 
+(fig4 <- overall_biomass_plot + overall_activity_plot + 
   plot_annotation(tag_levels = "a") +
   plot_layout(guides = "collect") &
   theme(plot.margin = margin(5,5,5,5),
@@ -1833,20 +1851,20 @@ overall_effect_activity <- overall_effect_activity %>% mutate(mean_per = ((exp(m
         axis.title = element_text(size = 14),
         plot.tag.position = c(0.03, 0.96)))
  
-(fig4_a <- tbiomass_ecosystem_plot / tbiomass_envtype_plot / tbiomass_magnitude_plot / tbiomass_duration_plot / 
+(fig5_a <- tbiomass_ecosystem_plot / tbiomass_envtype_plot / tbiomass_magnitude_plot / tbiomass_duration_plot / 
   tbiomass_technique_plot / tbiomass_ph_plot /tbiomass_irrigation_plot +
   plot_layout(guides = "collect") &
   theme(plot.margin = margin(0,0,0,0)))
 
-(fig4_b <- mbc_ecosystem_plot / mbc_envtype_plot / mbc_magnitude_plot / mbc_duration_plot / 
+(fig5_b <- mbc_ecosystem_plot / mbc_envtype_plot / mbc_magnitude_plot / mbc_duration_plot / 
     mbc_technique_plot / mbc_ph_plot / mbc_irrigation_plot +
     plot_layout(guides = "collect") &
     theme(plot.margin = margin(0,0,0,0)))
 
-(fig4 <- fig4_a | fig4_b)
+(fig5 <- fig5_a | fig5_b)
 
 
-(fig5 <-
+(fig6 <-
   tresp_ecosystem_plot / tresp_envtype_plot / tresp_magnitude_plot / tresp_duration_plot / 
   tresp_technique_plot / tresp_ph_plot /tresp_irrigation_plot +
   plot_layout(guides = "collect") &
@@ -1889,17 +1907,18 @@ overall_effect_activity <- overall_effect_activity %>% mutate(mean_per = ((exp(m
     theme(plot.margin = margin(0,5,0,0)))
 
 
-
 # save graphs
 setwd("~/Desktop/Meta_analysis_final/Plots/")
 
-ggsave("Fig2.pdf", fig2, width = 12, height = 6,
+ggsave("Fig2.pdf", fig2, width = 12, height = 5,
+       units = "in", scale  = 1, dpi = 300)
+ggsave("Fig3.pdf", fig3, width = 12, height = 6,
        units = "in", scale  = 1)
-ggsave("Fig3.pdf", fig3, width = 10, height = 6,
+ggsave("Fig4.pdf", fig4, width = 10, height = 6,
        units = "in", scale = 1)
-ggsave("Fig4.pdf", fig4, width = 10, height = 12,
+ggsave("Fig5.pdf", fig5, width = 10, height = 12,
        units = "in", scale = 1)
-ggsave("Fig5.pdf", fig5, width = 8, height = 12,
+ggsave("Fig6.pdf", fig6, width = 8, height = 12,
        units = "in", scale = 1)
 
 
